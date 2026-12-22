@@ -1,0 +1,9 @@
+generator client {
+  provider = "prisma-client"
+  output = "../src/generated/prisma"
+}
+datasource db {
+  provider = "postgresql"
+}
+// Os modelos de domínio serão adicionados após a revisão final do desenho do banco.
+// Não criar migrations até que o primeiro conjunto de entidades esteja definido.
