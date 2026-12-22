@@ -26,11 +26,10 @@ async function startServer() {
     if (shuttingDown) return;
     shuttingDown = true;
     logger.info({ signal }, "Shutdown signal received");
-    io.close();
-    httpServer.close(async (error) => {
-      if (error) logger.error({ err: error }, "HTTP server shutdown failed");
+    io.close(async () => {
       await Promise.allSettled([prisma.$disconnect(), redis.close()]);
-      process.exit(error ? 1 : 0);
+      logger.info("Application connections closed");
+      process.exit(0);
     });
   };
   process.on("SIGINT", () => void shutdown("SIGINT"));
