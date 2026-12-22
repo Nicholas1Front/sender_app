@@ -22,18 +22,18 @@ O backend segue o padrão modular por camadas: `modules/<dominio>/{controllers,r
 git clone https://github.com/Nicholas1Front/sender_app.git
 cd sender_app
 
+# Criar configuração local antes de instalar (o Prisma lê DATABASE_URL)
+cp .env.example .env
+
 # Instalar dependências e gerar os lockfiles de cada aplicação
 cd backend
 npm install
 cd ../frontend
 npm install
 cd ..
-
-# Criar configuração local
-cp .env.example .env
 ```
 
-No PowerShell, para criar o arquivo de ambiente:
+No PowerShell, crie o arquivo de ambiente antes de instalar:
 ```powershell
 Copy-Item .env.example .env
 ```
