@@ -12,10 +12,10 @@ O projeto será desenvolvido primeiro como um **monólito modular** e, depois, u
 - [Ambiente de desenvolvimento e Docker](docs/DEVELOPMENT-SETUP.md)
 - [Segurança, criptografia e privacidade](docs/SEGURANCA-E-PRIVACIDADE.md)
 
-## Stack planejada
+## Stack
 React, TypeScript, Vite, Tailwind CSS, TanStack Query, Axios, Node.js, Express, Socket.IO, PostgreSQL, Prisma, Redis, Pino e Docker Compose.
 
-Frontend e backend terão dependências independentes. Docker Compose será o caminho recomendado para iniciar o ambiente completo.
+Frontend e backend são aplicações independentes, cada uma com seu próprio `package.json`. O backend segue arquitetura modular em camadas.
 
 ## Funcionalidades previstas para o MVP
 - Cadastro, login e perfil com descrição e recado/status.
@@ -30,20 +30,24 @@ Frontend e backend terão dependências independentes. Docker Compose será o ca
 
 Não fazem parte do MVP: grupos, stories, chamadas de áudio/vídeo e anexos.
 
-## Inicialização
-O fluxo desejado, após a implementação da infraestrutura e da migration inicial, será:
+## Inicialização local
+
+Após clonar, instale as dependências em cada aplicação e gere os lockfiles:
 
 ```bash
 git clone https://github.com/Nicholas1Front/sender_app.git
 cd sender_app
+cd backend && npm install
+cd ../frontend && npm install
+cd ..
 cp .env.example .env
 docker compose up --build
 ```
 
-No PowerShell, use `Copy-Item .env.example .env`. Consulte [Ambiente de desenvolvimento](docs/DEVELOPMENT-SETUP.md) para detalhes. Esses comandos são o objetivo documentado e só serão considerados prontos após implementação e teste em clone limpo.
+No PowerShell, use `Copy-Item .env.example .env`. Consulte [Ambiente de desenvolvimento](docs/DEVELOPMENT-SETUP.md) para validações e comandos úteis.
 
 ## Status
-**Planejamento técnico documentado.** Próxima etapa: implementar a infraestrutura base, pacotes, Dockerfiles, Compose, configuração do backend, PostgreSQL, Redis, Prisma e migrations.
+**Infraestrutura inicial criada:** estrutura modular de backend e frontend, manifests de dependências, Dockerfiles, Compose com PostgreSQL/Redis e servidor HTTP com Socket.IO. Ainda é necessário executar `npm install` em cada aplicação, validar os builds localmente e completar Prisma/migrations e autenticação dos sockets.
 
 ## Projeto de estudo relacionado
 Este projeto acompanha o laboratório Messenger no repositório [growth-roadmap](https://github.com/Nicholas1Front/growth-roadmap/blob/main/docs/MESSENGER-LAB.md).
