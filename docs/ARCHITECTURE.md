@@ -88,7 +88,7 @@ sender_app/
 
 **sockets:** autenticam handshake, validam eventos e chamam services. Não acessam repositories diretamente.
 
-**config:** valida ambiente e centraliza clientes Prisma/Redis.
+**config:** valida ambiente, centraliza clientes Prisma/Redis e configura o logger Pino.
 
 ## 5. Erros, logs e segurança HTTP
 Pino + pino-http geram logs estruturados. Registrar timestamp, nível, requestId, método, rota, status e duração. Nunca registrar senha/hash, JWT, cookies, Authorization, chaves ou conteúdo de mensagens.
