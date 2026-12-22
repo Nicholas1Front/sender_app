@@ -1,133 +1,141 @@
-# Arquitetura inicial — monólito modular
+# Arquitetura — monólito modular
 
 ## 1. Visão geral
-
-Na primeira etapa, o sistema será um monólito modular: um backend implantado como uma aplicação, um frontend web e serviços de infraestrutura locais (PostgreSQL e Redis). A separação em módulos organiza o código, mas não cria serviços independentes.
+A primeira versão será um monólito modular: uma aplicação backend, uma aplicação frontend e serviços de infraestrutura. Módulos organizam o código, mas não são serviços independentes.
 
 ```text
-Browser
-  | HTTP (REST)                 | Socket.IO
-  v                             v
-Frontend (React + Vite) ------> Backend (Express + Socket.IO)
-                                  |             |
-                                  v             v
-                              Services     Socket handlers
-                                  |
-                     +------------+------------+
-                     |                         |
-                 Repositories              Redis cache
-                     |
-                 PostgreSQL
+Navegador --REST/HTTP------> Backend (Express)
+    |                           |
+    +------Socket.IO------------+
+                                |
+                  +-------------+-------------+
+                  |             |             |
+               Services     Logger/HTTP   Socket handlers
+                  |
+             +----+-----+
+             |          |
+        Repositories   Redis
+             |
+         PostgreSQL
 ```
 
-O frontend usa HTTP para operações como login, busca de usuários, listagem e histórico. Socket.IO é usado para eventos em tempo real, como envio/recebimento de mensagens e atualizações de leitura/conexão.
+REST atende autenticação, consultas, paginação e operações tradicionais. Socket.IO atende eventos em tempo real. Ambos chamam os mesmos services.
 
-## 2. Módulos de domínio
+## 2. Módulos
+- **auth:** cadastro, login, hash de senha, JWT.
+- **users:** perfil, descrição, recado/status e pesquisa.
+- **conversations:** solicitações, aceite/recusa, conversa única, participantes e bloqueios.
+- **messages:** envio, histórico, paginação, pesquisa e leitura.
 
-- **auth:** cadastro, login, emissão e validação de identidade.
-- **users:** perfil básico e busca de usuários.
-- **conversations:** criação e listagem de conversas privadas, participantes e autorização.
-- **messages:** envio, histórico, paginação e estado de leitura.
-
-Não criar módulos genéricos antes de existir necessidade concreta.
-
-## 3. Estrutura inicial proposta
-
-A estrutura é uma referência para a implementação; pode ser ajustada com justificativa documentada.
+## 3. Estrutura proposta
 
 ```text
 sender_app/
-├── frontend/
-│   ├── src/
-│   │   ├── app/
-│   │   ├── components/
-│   │   ├── modules/
-│   │   │   ├── auth/
-│   │   │   ├── conversations/
-│   │   │   ├── messages/
-│   │   │   └── users/
-│   │   ├── lib/
-│   │   └── main.tsx
-│   ├── Dockerfile
-│   ├── package.json
-│   └── vite.config.ts
 ├── backend/
 │   ├── src/
+│   │   ├── config/              # ambiente, Prisma, Redis, Socket.IO
+│   │   ├── middlewares/         # autenticação, erros, rate limit
 │   │   ├── modules/
 │   │   │   ├── auth/
 │   │   │   ├── users/
 │   │   │   ├── conversations/
 │   │   │   └── messages/
 │   │   ├── sockets/
-│   │   ├── middlewares/
 │   │   ├── shared/
+│   │   │   ├── errors/
+│   │   │   └── logger/
 │   │   ├── app.ts
 │   │   └── server.ts
 │   ├── prisma/
+│   │   ├── migrations/
+│   │   └── schema.prisma
 │   ├── Dockerfile
-│   └── package.json
+│   ├── package.json
+│   └── package-lock.json
+├── frontend/
+│   ├── src/
+│   │   ├── app/
+│   │   ├── api/
+│   │   ├── components/
+│   │   ├── modules/
+│   │   │   ├── auth/
+│   │   │   ├── users/
+│   │   │   ├── conversations/
+│   │   │   └── messages/
+│   │   ├── hooks/
+│   │   ├── lib/
+│   │   └── main.tsx
+│   ├── Dockerfile
+│   ├── package.json
+│   └── package-lock.json
 ├── docs/
-├── infrastructure/
-│   └── (configurações auxiliares, se necessárias)
 ├── .dockerignore
 ├── .env.example
-├── compose.yaml
-├── package.json
-├── package-lock.json
-└── README.md
+├── .gitignore
+└── compose.yaml
 ```
 
-### Responsabilidade das camadas do backend
+## 4. Responsabilidades do backend
+- **routes:** endpoints e associação de middlewares/controllers.
+- **schemas:** validação de body, params e query com Zod.
+- **controllers:** adaptam HTTP à aplicação; sem regras de negócio.
+- **services:** regras de negócio, autorização e transações.
+- **repositories:** acesso ao banco via Prisma; sem decisões de domínio.
 
-Dentro de cada módulo, usar somente as camadas necessárias:
+**app.ts:** configura Express, Helmet, CORS, parsers, logger HTTP, rate limit, rotas e middleware de erros. Não abre portas.
 
-- `routes`: declara endpoints e associa middlewares/controllers.
-- `schemas`: valida formato e conteúdo de entrada.
-- `controllers`: adapta HTTP para a aplicação; não contém regras de negócio.
-- `services`: concentra regras de negócio e coordena operações.
-- `repositories`: concentra acesso ao banco; não decide regras de negócio.
+**server.ts:** cria servidor HTTP, anexa Socket.IO, conecta dependências, inicia listener e realiza encerramento gracioso.
 
-Os handlers do Socket.IO ficam em `sockets/` ou próximos do módulo correspondente. Eles validam o evento, obtêm a identidade autenticada e chamam os mesmos services usados pelos controllers.
+**sockets:** autenticam handshake, validam eventos e chamam services. Não acessam repositories diretamente.
 
-## 4. Fluxo de envio de mensagem
+**config:** valida ambiente e centraliza clientes Prisma/Redis.
 
-1. O cliente estabelece conexão Socket.IO apresentando seu token.
-2. O backend valida o token e associa a identidade autenticada à conexão.
-3. O cliente solicita o envio com identificador da conversa, conteúdo e uma chave de idempotência simples, quando implementada.
-4. O backend verifica se o usuário participa daquela conversa.
-5. O service valida a operação e o repository persiste a mensagem no PostgreSQL.
-6. Somente após a persistência, o backend emite o evento para o destinatário conectado.
-7. Se o destinatário estiver offline, a mensagem permanece armazenada e será obtida pelo endpoint de histórico na próxima consulta.
+## 5. Erros, logs e segurança HTTP
+Pino + pino-http geram logs estruturados. Registrar timestamp, nível, requestId, método, rota, status e duração. Nunca registrar senha/hash, JWT, cookies, Authorization, chaves ou conteúdo de mensagens.
 
-O servidor nunca deve confiar em um `senderId` enviado livremente pelo cliente: o remetente vem da identidade autenticada.
+Middleware central reconhece erros de aplicação, validação e falhas inesperadas. Respostas públicas não expõem stack trace em produção.
 
-## 5. Socket.IO e cache
+- Helmet habilitado.
+- CORS com allowlist por ambiente; não combinar wildcard com credenciais.
+- Rate limit geral e limites menores para login/cadastro.
+- Zod em entradas e configuração.
+- JWT validado em HTTP e Socket.IO.
+- Toda operação verifica participação, estado ACTIVE e ausência de bloqueio.
+- Remetente vem da identidade autenticada, não de um senderId informado pelo cliente.
 
-Socket.IO fornece comunicação bidirecional em tempo real entre cliente e servidor. Não substitui a API HTTP, o banco de dados ou uma fila de mensagens.
+## 6. Socket.IO
+Socket.IO será anexado ao mesmo servidor HTTP do Express. O JWT é validado no handshake e a identidade fica associada ao socket.
 
-Redis será introduzido apenas quando houver uma consulta repetida e um benefício mensurável, por exemplo cache curto de dados de perfil ou de listagem de conversas. Definir TTL e estratégia de invalidação junto com o caso de uso. Não armazenar o histórico como dado exclusivamente em cache.
+Eventos previstos: `message:send`, `message:new`, `message:read`, `user:typing` e eventos de presença. Rooms de usuário/conversa só podem ser acessadas após autorização.
 
-TanStack Query gerencia estado remoto no frontend. Seu cache no navegador é diferente do Redis no backend; ambos precisam de estratégias de atualização/invalidação coerentes após eventos Socket.IO.
+O handler valida o evento e chama o service. A mensagem deve ser persistida antes do ACK e da emissão ao destinatário. Se o destinatário estiver offline ou perder o evento, o histórico REST recupera a mensagem. Socket.IO não é armazenamento durável.
 
-## 6. Microsserviços — etapa futura
+## 7. Redis e cache
+Redis terá cliente centralizado. Adicionar cache somente após escolher consulta, TTL e invalidação. Possíveis alvos: resumo da home e perfil. Redis não é fonte oficial de mensagens, solicitações ou permissões.
 
-A divisão será planejada depois do monólito estável. Uma primeira hipótese, ainda não implementada:
+TanStack Query é cache remoto no navegador; Redis é cache do backend. Eventos Socket.IO devem atualizar/invalidate queries relevantes. Redis Adapter do Socket.IO só será avaliado com múltiplas instâncias.
 
-- Auth Service: identidade e autenticação.
-- Chat Service: conversas, mensagens e histórico.
-- Realtime Service: conexões Socket.IO e entrega aos clientes.
+## 8. Prisma e migrations
+- Desenvolvimento: `prisma migrate dev --name nome_da_mudanca`.
+- Aplicar migrations existentes: `prisma migrate deploy`.
+- Gerar cliente: `prisma generate`.
+- Não usar `prisma db push` como fluxo normal.
+- Não editar migration já aplicada; criar migration corretiva.
+- Compose aguarda PostgreSQL saudável, executa migrations versionadas e só então inicia backend.
+- Não executar `migrate dev` automaticamente a cada boot.
 
-RabbitMQ poderá transportar o evento `MessageCreated` do Chat para o Realtime. PostgreSQL continua sendo a fonte persistente do histórico; RabbitMQ não é o banco de mensagens.
+## 9. Fluxo de mensagem
+1. Cliente envia evento autenticado.
+2. Backend valida entrada e obtém usuário autenticado.
+3. Service verifica participantes, estado e bloqueios.
+4. Conteúdo é protegido conforme a estratégia criptográfica escolhida.
+5. Repository persiste no PostgreSQL.
+6. Backend confirma ao remetente.
+7. Backend emite ao destinatário conectado.
+8. Se offline, destinatário recupera pelo histórico REST.
 
-Mesmo que o laboratório use uma única instalação PostgreSQL/Redis em Docker Compose, cada serviço deve ter propriedade lógica clara dos dados. Serviços não devem ler diretamente tabelas pertencentes a outro serviço.
+## 10. Microsserviços — etapa futura
+Após estabilizar o monólito, uma branch experimental poderá separar Auth Service, Chat Service e Realtime Service. RabbitMQ poderá transportar `MessageCreated` do Chat para Realtime. PostgreSQL permanece como persistência do histórico; RabbitMQ não substitui o banco.
 
-## 7. Decisões que precisam ser registradas
-
-Quando forem tomadas, registrar em ADRs curtos:
-- estratégia de autenticação do Socket.IO;
-- formato e versionamento dos eventos;
-- modelo de conversa privada e restrição de participantes;
-- paginação e ordenação do histórico;
-- caso de uso, TTL e invalidação do Redis;
-- estratégia de reconexão e recuperação de mensagens;
-- fronteiras e contratos dos serviços na etapa distribuída.
+## 11. Decisões pendentes
+Registrar ADRs curtos para prazo de nova solicitação após recusa, chave única do par, paginação, criptografia e pesquisa textual, TTL/invalidação do Redis, presença e contrato dos eventos Socket.IO.
