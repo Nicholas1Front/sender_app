@@ -1,113 +1,90 @@
-# Ambiente de desenvolvimento e convenções
+# Ambiente de desenvolvimento
 
-## 1. Objetivo
-O projeto deverá funcionar em Windows, Linux e macOS com Docker Desktop/Engine e Docker Compose. Não será necessário instalar PostgreSQL ou Redis diretamente na máquina.
+## Requisitos
+- Git.
+- Node.js 24 LTS e npm compatível.
+- Docker Desktop com Docker Compose v2.
+- Acesso à internet na primeira instalação das dependências e imagens.
 
-## 2. Organização dos pacotes
-Frontend e backend serão aplicações independentes:
-- `frontend/package.json` e `frontend/package-lock.json`;
-- `backend/package.json` e `backend/package-lock.json`.
+PostgreSQL e Redis não precisam ser instalados diretamente no Windows: o Compose utiliza imagens oficiais.
 
-Não adotaremos npm workspaces inicialmente. Essa escolha segue o padrão conhecido do services_api e mantém cada aplicação simples. Dockerfiles instalarão dependências com `npm ci` usando lockfiles versionados.
+## Estrutura inicial
+- `backend/`: Express, TypeScript, Prisma, Redis e Socket.IO.
+- `frontend/`: React, TypeScript, Vite, Tailwind, TanStack Query, Axios e Socket.IO Client.
+- `compose.yaml`: PostgreSQL, Redis, backend e frontend.
+- Cada aplicação possui seu próprio `package.json` e lockfile.
 
-## 3. Inicialização desejada
+O backend segue o padrão modular por camadas: `modules/<dominio>/{controllers,routes,schemas,services,repositories}`. Os módulos iniciais são auth, users, conversations e messages.
+
+## Primeiro clone e instalação
 
 ```bash
 git clone https://github.com/Nicholas1Front/sender_app.git
 cd sender_app
+
+# Instalar dependências e gerar os lockfiles de cada aplicação
+cd backend
+npm install
+cd ../frontend
+npm install
+cd ..
+
+# Criar configuração local
 cp .env.example .env
-docker compose up --build
 ```
 
-No PowerShell:
+No PowerShell, para criar o arquivo de ambiente:
 ```powershell
 Copy-Item .env.example .env
+```
+
+O `npm install` deve ser executado uma vez em cada pasta. Ele instala as dependências e gera `package-lock.json`; os lockfiles devem ser versionados no Git. Os diretórios `node_modules` não devem ser versionados.
+
+## Subir os containers
+
+Com Docker Desktop aberto:
+
+```bash
+docker compose config
 docker compose up --build
 ```
 
-O fluxo só será considerado pronto após Dockerfiles/Compose implementados, dependências instaladas, PostgreSQL/Redis saudáveis, migrations versionadas aplicadas e frontend/backend iniciados. A migration inicial precisa estar commitada.
+O Compose inicia:
+- PostgreSQL 17 em `localhost:5432`;
+- Redis 7 em `localhost:6379`;
+- API Express + Socket.IO em `localhost:3000`;
+- Vite em `localhost:5173`.
 
-## 4. Serviços Docker
+PostgreSQL e Redis usam imagens oficiais e volumes nomeados. Só frontend e backend possuem Dockerfiles próprios.
 
-| Serviço | Responsabilidade | Porta local sugerida |
-|---|---|---:|
-| frontend | Vite/React | 5173 |
-| backend | Express + Socket.IO | 3000 |
-| postgres | Banco de dados | 5432 |
-| redis | Cache | 6379 |
-| migrate | Aplicar migrations e encerrar | — |
+## O que validar
 
-Portas configuráveis. Em produção, não publicar PostgreSQL e Redis na internet.
+1. `docker compose ps`: os quatro serviços devem estar em execução.
+2. Abrir `http://localhost:5173`: deve aparecer a página inicial Sender App.
+3. Abrir `http://localhost:3000/api/health`: deve retornar JSON com `status: ok`.
+4. `docker compose exec postgres pg_isready -U sender -d sender_app`: deve informar que aceita conexões.
+5. `docker compose exec redis redis-cli ping`: deve retornar `PONG`.
+6. `docker compose logs -f backend`: deve mostrar PostgreSQL conectado, Redis conectado e servidor HTTP/Socket.IO iniciado.
 
-## 5. Convenções Docker
-- `compose.yaml` na raiz.
-- Dockerfile próprio para frontend e backend.
-- Usar imagem Node LTS explícita e compatível; Node 24 Alpine é referência inicial do services_api, a confirmar.
-- Fixar versões de PostgreSQL e Redis, sem usar `latest`.
-- Volumes nomeados para dados do PostgreSQL.
-- Healthchecks no PostgreSQL e Redis.
-- Serviço migrate aguarda PostgreSQL saudável; backend aguarda migrations concluídas.
-- Volumes de desenvolvimento não devem ocultar `node_modules`.
-- `.dockerignore` exclui node_modules, builds, cobertura, .git e .env.
-- Não copiar segredos para imagens.
-- Logs em stdout/stderr.
+## Comandos úteis
 
-## 6. Variáveis de ambiente previstas
+```bash
+docker compose ps
+docker compose logs -f backend
+docker compose logs -f frontend
+docker compose down
+```
 
-| Variável | Uso |
-|---|---|
-| `NODE_ENV` | Ambiente do backend |
-| `API_PORT` / `WEB_PORT` | Portas |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Banco local |
-| `DATABASE_URL` | Conexão Prisma dentro do container |
-| `REDIS_URL` | Conexão Redis |
-| `JWT_SECRET` | Segredo JWT |
-| `MESSAGE_ENCRYPTION_KEY` | Chave de mensagens, se adotada criptografia no backend |
-| `CLIENT_ORIGIN` | Origem CORS |
-| `VITE_API_URL` | URL API acessível pelo navegador |
-| `VITE_SOCKET_URL` | URL Socket.IO acessível pelo navegador |
-| `LOG_LEVEL` | Nível Pino |
+`docker compose down` remove containers e rede, mas preserva os volumes. `docker compose down -v` também apaga os dados locais do PostgreSQL e Redis; use somente quando quiser reiniciar o ambiente apagando esses dados.
 
-Variáveis VITE_* são públicas e nunca podem conter segredos. O backend usa hostnames internos do Compose (ex.: postgres); o navegador usa localhost ou host configurado. O navegador não resolve o nome de serviço backend.
+## Estado atual do Prisma
+Prisma 7 e o adapter PostgreSQL estão configurados. O schema contém apenas generator e datasource por enquanto; os modelos do domínio e a primeira migration serão criados na próxima etapa, depois de revisar as entidades. Portanto, ainda não há dados de aplicação nem migrations para executar.
 
-O .env real, tokens e chaves nunca serão versionados.
-
-## 7. Scripts esperados
-Backend: `dev`, `build`, `start`, `typecheck`, `test`, `prisma:generate`, `db:migrate:dev`, `db:migrate:deploy`, `db:studio`.
-
-Frontend: `dev`, `build`, `lint`, `preview`.
-
-Os scripts definitivos serão documentados depois de implementados; não apresentar comandos inexistentes como funcionais.
-
-## 8. Fluxo de migrations
-1. Alterar `backend/prisma/schema.prisma`.
-2. Executar `prisma migrate dev --name descricao`.
-3. Revisar migration criada.
-4. Gerar Prisma Client e testar.
-5. Versionar schema e migration juntos.
-
-Clone/ambiente existente aplica migrations versionadas com `prisma migrate deploy`. Não usar `prisma db push` como fluxo normal.
-
-## 9. Comandos úteis
-- `docker compose config`: validar Compose.
-- `docker compose ps`: estado dos serviços.
-- `docker compose logs -f backend`: logs backend.
-- `docker compose logs -f frontend`: logs frontend.
-- `docker compose down`: parar/remover containers e rede.
-- `docker compose down -v`: também remove volumes e apaga dados persistidos; usar com cuidado.
-
-## 10. Checklist de conclusão
-- [ ] Compose valida.
-- [ ] .env.example contém variáveis obrigatórias.
-- [ ] .env e segredos no .gitignore.
-- [ ] Dockerfiles independentes e lockfiles.
-- [ ] PostgreSQL/Redis com healthchecks.
-- [ ] Migrations aplicadas antes do backend.
-- [ ] Prisma Client gerado corretamente.
-- [ ] Express e Socket.IO compartilham servidor HTTP.
-- [ ] CORS e origem Socket.IO configurados.
-- [ ] Helmet, rate limit, autenticação e middleware de erro.
-- [ ] Logs sem dados sensíveis.
-- [ ] Browser alcança API e Socket.IO.
-- [ ] Banco persiste ao recriar containers.
-- [ ] Clone limpo inicia conforme README.
+## Observações
+- O backend usa os endereços internos `postgres` e `redis` dentro da rede Docker.
+- O navegador acessa a API por `localhost:3000`; ele não deve usar o hostname interno `backend`.
+- `JWT_SECRET` precisa ter pelo menos 32 caracteres.
+- O arquivo `.env` é local e não deve ser enviado ao Git.
+- Socket.IO já está anexado ao servidor HTTP, mas ainda não possui autenticação JWT nem eventos de negócio.
+- O cache Redis ainda não foi aplicado às consultas; a conexão está preparada.
+- Antes de publicar o app, revisar segredos, CORS, TLS, autenticação e configurações de produção.
