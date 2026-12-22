@@ -28,7 +28,7 @@ Construir um aplicativo web de mensagens privadas entre duas pessoas, inspirado 
 - Solicitações recebidas/enviadas com usuário, data e estado.
 - Pesquisa de usuários por nome/username.
 - Pesquisa dentro de conversa e pesquisa geral por usuários, conversas, solicitações e mensagens autorizadas.
-- A pesquisa por conteúdo depende da estratégia de criptográfica definida em [Segurança e privacidade](SEGURANÇA-E-PRIVACIDADE.md).
+- A pesquisa por conteúdo depende da estratégia criptográfica definida em [Segurança e privacidade](SEGURANCA-E-PRIVACIDADE.md).
 - Atualização em tempo real com Socket.IO; persistência sempre no PostgreSQL antes da emissão do evento.
 
 ### Fora do MVP
