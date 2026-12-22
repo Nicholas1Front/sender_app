@@ -37,14 +37,14 @@ Após clonar, instale as dependências em cada aplicação e gere os lockfiles:
 ```bash
 git clone https://github.com/Nicholas1Front/sender_app.git
 cd sender_app
+cp .env.example .env
 cd backend && npm install
 cd ../frontend && npm install
 cd ..
-cp .env.example .env
 docker compose up --build
 ```
 
-No PowerShell, use `Copy-Item .env.example .env`. Consulte [Ambiente de desenvolvimento](docs/DEVELOPMENT-SETUP.md) para validações e comandos úteis.
+No PowerShell, use `Copy-Item .env.example .env` antes do `npm install`. Consulte [Ambiente de desenvolvimento](docs/DEVELOPMENT-SETUP.md) para validações e comandos úteis.
 
 ## Status
 **Infraestrutura inicial criada:** estrutura modular de backend e frontend, manifests de dependências, Dockerfiles, Compose com PostgreSQL/Redis e servidor HTTP com Socket.IO. Ainda é necessário executar `npm install` em cada aplicação, validar os builds localmente e completar Prisma/migrations e autenticação dos sockets.
