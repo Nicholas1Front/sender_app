@@ -1,22 +1,13 @@
+import type { UserProfile } from "../users/user.types";
+
 export interface LoginCredentials {
   identifier: string;
   password: string;
 }
 
-export interface AuthUser {
-  id: string;
-  name: string;
-  username: string;
-  email: string;
-  avatarUrl: string | null;
-  description: string;
-  statusMessage: string;
-  lastSeenAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
+export type AuthUser = UserProfile;
 
 export interface LoginResult {
-  user: Pick<AuthUser, "id" | "name" | "username" | "email">;
+  user: Pick<UserProfile, "id" | "name" | "username" | "email">;
   token: string;
 }
