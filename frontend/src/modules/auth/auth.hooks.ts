@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { authService } from "./auth.service";
-import { useAuth } from "./auth.context";
+import { authProfileQueryKey, useAuth } from "./auth.context";
 import { clearAccessToken, saveAccessToken } from "./session";
 import type { LoginCredentials } from "./auth.types";
 
@@ -14,7 +14,7 @@ export function useLogin() {
     onSuccess: ({ token }) => {
       saveAccessToken(token);
       setToken(token);
-      void queryClient.invalidateQueries({ queryKey: ["auth", "profile"] });
+      void queryClient.invalidateQueries({ queryKey: authProfileQueryKey });
     },
   });
 }
