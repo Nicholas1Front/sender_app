@@ -1,10 +1,10 @@
 # Segurança e privacidade
 
 ## 1. Objetivo
-Definir proteções desde o início para autenticação, dados pessoais, mensagens, logs e armazenamento. Segurança depende de autenticação, autorização, validação, criptografia, gestão de segredos, operação e testes.
+Definir proteções para autenticação, autorização, dados pessoais, mensagens, logs e infraestrutura. O MVP prioriza simplicidade de implementação, sem criptografia específica do conteúdo das mensagens.
 
 ## 2. Proteção de conta
-- Senhas armazenadas somente como hash bcrypt.
+- Senhas armazenadas somente como hash bcrypt; nunca em texto puro.
 - JWT assinado com segredo forte fora do Git, com expiração definida.
 - Rate limit em cadastro, login e operações sensíveis.
 - Respostas não devem revelar desnecessariamente se e-mail/username existe.
@@ -16,57 +16,36 @@ Autenticação identifica o usuário; autorização define o que pode fazer. Tod
 
 As mesmas regras valem para REST e Socket.IO. Nunca confiar em senderId enviado pelo navegador quando a identidade vem do JWT.
 
-## 4. Criptografia de mensagens
+## 4. Armazenamento das mensagens no MVP
 
-### Alternativa inicial considerada: criptografia no backend
-Uma opção é cifrar o conteúdo no backend antes de salvar no PostgreSQL, usando criptografia autenticada AES-256-GCM pelo módulo nativo `node:crypto`.
+**Decisão do MVP: o conteúdo das mensagens será armazenado em texto puro no PostgreSQL, sem criptografia de campo ou criptografia de conteúdo no backend.**
 
-Cada mensagem teria:
-- ciphertext;
-- IV/nonce único;
-- authentication tag;
-- versão do formato/chave.
+Essa decisão foi tomada para reduzir a complexidade inicial e permitir pesquisa textual convencional no conteúdo das mensagens usando PostgreSQL.
 
-Regras:
-- Nunca reutilizar IV/nonce com a mesma chave.
-- Gerar valores com gerador criptograficamente seguro.
-- Validar authentication tag ao descriptografar.
-- Manter chaves fora do banco, repositório, logs e imagens Docker.
-- Versionar formato/chaves e planejar rotação.
-- Não registrar texto puro em logs, erros ou telemetria.
-- Não gerar nova chave a cada inicialização: perder a chave torna mensagens antigas ilegíveis.
+Consequências e limites:
+- Quem obtiver acesso autorizado ou indevido ao banco poderá ler o conteúdo armazenado.
+- Backups e dumps também conterão o conteúdo legível das mensagens.
+- Não chamar essa abordagem de criptografia de mensagens ou criptografia ponta a ponta (E2EE).
+- Não registrar o conteúdo das mensagens em logs, erros ou telemetria.
+- Restringir acesso ao banco, volumes e backups; não expor PostgreSQL publicamente.
+- Usar HTTPS/TLS em ambientes publicados para proteger os dados durante o transporte. TLS não cifra o conteúdo armazenado no banco.
 
-Em desenvolvimento, a chave pode ser configurada no .env local; em produção, usar secret manager ou mecanismo seguro equivalente.
+A decisão poderá ser revisada antes de produção ou em uma evolução futura. Criptografia em repouso gerenciada pela infraestrutura e E2EE são assuntos distintos e não fazem parte desta implementação do MVP.
 
-### Isso não é criptografia ponta a ponta
-Na criptografia realizada pelo backend, o servidor recebe texto e tem acesso à chave para descriptografar. Isso protege contra acesso isolado ao dump do banco sem a chave, mas não impede o servidor de ler as mensagens.
-
-**Não anunciar E2EE** enquanto não houver protocolo ponta a ponta implementado e revisado.
-
-### E2EE futura
-E2EE exige chaves privadas nos dispositivos e servidor incapaz de descriptografar. Envolve múltiplos dispositivos, recuperação de conta, verificação de identidade, rotação e perda de dispositivos. Não inventar protocolo próprio; se entrar no escopo, estudar solução reconhecida e buscar revisão especializada.
-
-## 5. Impacto na pesquisa
-Existe um conflito técnico: se o banco armazena somente ciphertext, PostgreSQL não consegue executar pesquisa textual convencional no conteúdo. AES-GCM não permite filtrar palavras diretamente no texto cifrado.
-
-Opções:
-1. **Priorizar privacidade:** cifrar no backend e, no MVP, pesquisar por conversa, remetente e data; pesquisa por conteúdo fica pendente.
-2. **Priorizar busca textual:** manter conteúdo legível pelo backend, proteger transporte com HTTPS/TLS e armazenamento com controles de infraestrutura/volumes e backups cifrados. Isso não é criptografia de campo.
-3. **Índice protegido:** estudar índices cegos HMAC/tokenização futuramente. Podem revelar padrões e frequência e não devem ser improvisados.
-
-A decisão precisa ser tomada antes da migration definitiva de Message. Não prometer pesquisa textual completa com conteúdo cifrado sem estratégia específica.
+## 5. Criptografia ponta a ponta futura
+E2EE exige chaves privadas nos dispositivos e servidor incapaz de descriptografar. Envolve múltiplos dispositivos, recuperação de conta, verificação de identidade, rotação e perda de dispositivos. Não inventar protocolo próprio; se entrar no escopo, estudar uma solução reconhecida e buscar revisão especializada.
 
 ## 6. Transporte e infraestrutura
 - HTTPS/TLS em ambientes publicados; HTTP apenas em localhost no desenvolvimento.
 - Não expor PostgreSQL/Redis publicamente em produção.
-- Usuários e senhas próprios para os serviços.
-- Dependências e imagens atualizadas.
-- Backups e testes de restauração.
-- .env, dumps e chaves fora do Git.
+- Usar usuários e senhas próprios para os serviços.
+- Manter dependências e imagens atualizadas.
+- Fazer backups e testar restauração.
+- Manter .env e dumps fora do Git.
 - Restringir permissões de volumes e arquivos de segredo.
 
 ## 7. Logs
-Registrar metadados operacionais, não conteúdo privado. Proibido registrar senhas/hash, JWT/cookies, chave criptográfica, conteúdo puro de mensagens, dados pessoais desnecessários ou payloads privados completos. Sanitizar erros antes do logger.
+Registrar metadados operacionais, não conteúdo privado. Não registrar senhas/hash, JWT/cookies, conteúdo de mensagens, dados pessoais desnecessários ou payloads privados completos. Sanitizar erros antes do logger.
 
 ## 8. Bloqueios e privacidade
 - Bloqueios verificados em REST e Socket.IO.
@@ -85,4 +64,4 @@ Registrar metadados operacionais, não conteúdo privado. Proibido registrar sen
 - [ ] Segredos fora do Git e das imagens.
 - [ ] TLS em ambientes publicados.
 - [ ] Política de backup e restauração.
-- [ ] Estratégia de criptografia e impacto na pesquisa decididos e testados.
+- [ ] Acesso ao banco e aos backups restrito.
