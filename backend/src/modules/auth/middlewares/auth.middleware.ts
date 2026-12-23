@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import jwt from "jsonwebtoken";
+import jwt, { type JwtPayload } from "jsonwebtoken";
 import { env } from "../../../config/env.js";
 import { AppError } from "../../../shared/errors/AppError.js";
 import { authTokenPayloadSchema, type AuthUser } from "../schemas/auth.schema.js";
@@ -27,7 +27,7 @@ export const authMiddleware: RequestHandler = async (req, _res, next) => {
     throw new AppError("Authentication token is required", 401, "TOKEN_REQUIRED");
   }
 
-  let decoded: string | jwt.JwtPayload;
+  let decoded: string | JwtPayload;
 
   try {
     decoded = jwt.verify(token, env.JWT_SECRET);
