@@ -66,7 +66,7 @@ PostgreSQL e Redis usam imagens oficiais e volumes nomeados. Só frontend e back
 5. `docker compose exec redis redis-cli ping`: deve retornar `PONG`.
 6. `docker compose logs -f backend`: deve mostrar PostgreSQL conectado, Redis conectado e servidor HTTP/Socket.IO iniciado.
 
-## Comandos úteis
+## Builds e validação de código\n\nExecute os builds fora do Docker para receber os erros diretamente no terminal:\n\n```bash\ncd backend\nnpm run build\n\ncd ../frontend\nnpm run build\nnpm run lint\n```\n\nO build do backend executa `prisma generate` automaticamente antes do TypeScript. O build do frontend verifica os tipos e depois gera o bundle do Vite; ele não executa Prisma. Os scripts exibem mensagens de início e conclusão, e qualquer etapa com erro interrompe o comando com código diferente de zero.\n\nSe o `package.json` mudar, rode `npm install` novamente na aplicação alterada para atualizar seu `package-lock.json` antes de executar `docker compose up --build`, pois os Dockerfiles usam `npm ci`.\n\n## Comandos úteis
 
 ```bash
 docker compose ps
