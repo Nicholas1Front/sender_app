@@ -93,7 +93,7 @@ sender_app/
 ## 5. Erros, logs e segurança HTTP
 Pino + pino-http geram logs estruturados. Registrar timestamp, nível, requestId, método, rota, status e duração. Nunca registrar senha/hash, JWT, cookies, Authorization, chaves ou conteúdo de mensagens.
 
-Middleware central reconhece erros de aplicação, validação e falhas inesperadas. Respostas públicas não expõem stack trace em produção.
+**AppError:** services lançam erros esperados com `message`, `statusCode` e `code` (por exemplo, `throw new AppError("Conversation not found", 404, "CONVERSATION_NOT_FOUND")`). Controllers não precisam de `try/catch`. O Express 5 encaminha automaticamente rejeições de handlers async para o middleware central.\n\nO middleware reconhece AppError, ZodError, JSON inválido e falhas inesperadas. Erros 4xx são registrados como warning e 5xx como error. Respostas públicas não expõem stack trace nem dados de entrada em produção.
 
 - Helmet habilitado.
 - CORS com allowlist por ambiente; não combinar wildcard com credenciais.
