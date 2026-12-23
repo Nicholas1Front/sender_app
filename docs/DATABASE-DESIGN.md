@@ -1,11 +1,19 @@
 # Banco de dados — desenho inicial
 
-Este documento registra o modelo conceitual do MVP. O schema Prisma definitivo será criado após validar os campos, constraints e a estratégia de criptografia.
+Este documento registra o modelo do MVP e as decisões aplicadas ao schema Prisma. O schema é a fonte de verdade para a estrutura; as migrations registram sua evolução no PostgreSQL.
 
-## 1. Entidades
+## 1. Estratégia de armazenamento das mensagens
+
+No MVP, o conteúdo das mensagens será armazenado em texto puro no PostgreSQL, sem criptografia de campo ou criptografia no backend. A decisão reduz a complexidade e permite pesquisa textual convencional no conteúdo.
+
+Isso significa que o conteúdo também estará legível em dumps e backups. O acesso ao banco e aos backups deve ser restrito, e o conteúdo das mensagens não deve ser escrito em logs. Em ambientes publicados, HTTPS/TLS protege o transporte, mas não cifra os dados armazenados. E2EE não faz parte do MVP.
+
+Consulte [Segurança e privacidade](SEGURANÇA-E-PRIVACIDADE.md).
+
+## 2. Entidades
 
 ### User
-Conta e perfil: id, name, username único, email único, passwordHash, avatarUrl opcional, description, statusMessage, lastSeenAt, createdAt e updatedAt. Senhas serão armazenadas somente como hash bcrypt.
+Conta e perfil: id UUID, name, username único, email único, passwordHash, avatarUrl opcional, description, statusMessage, lastSeenAt, createdAt e updatedAt. Senhas serão armazenadas somente como hash bcrypt.
 
 ### Conversation
 Representa o relacionamento único entre duas pessoas: id, participantPairKey única, status, requestedById e datas. A chave do par é formada pelos IDs ordenados deterministicamente. Assim, A+B e B+A representam o mesmo relacionamento.
@@ -16,14 +24,13 @@ Os participantes não serão duplicados em colunas userA/userB: a relação fica
 Relaciona usuário e conversa: id, conversationId, userId, lastReadAt, archivedAt opcional e joinedAt. Deve existir unique em (conversationId, userId). No MVP o service cria exatamente dois participantes dentro de uma transação.
 
 ### Message
-Armazena id, conversationId, senderId, conteúdo protegido conforme estratégia criptográfica, identificador de idempotência opcional, createdAt, updatedAt e deletedAt opcional.
-
-Se for adotada criptografia no backend, persistir ciphertext, IV, authentication tag e versão da chave/formato — nunca texto puro. Ver [Segurança e privacidade](SEGURANÇA-E-PRIVACIDADE.md).
+Armazena id, conversationId, senderId, content em texto puro, identificador de idempotência opcional, createdAt, updatedAt e deletedAt opcional. A pesquisa textual do MVP pode consultar content diretamente no PostgreSQL.
 
 ### UserBlock
-Registra blockerId, blockedId e createdAt. Deve haver unique (blockerId, blockedId), proibição de auto bloqueio e índices para consultas nos dois sentidos.
+Registra blockerId, blockedId e createdAt. Há unique (blockerId, blockedId), proibição de auto bloqueio no service e índice para consultas nos dois sentidos.
 
-## 2. Estados e regras de conversa
+## 3. Estados e regras de conversa
+
 Estados iniciais:
 - `PENDING`: solicitação aguardando resposta.
 - `ACTIVE`: solicitação aceita e mensagens liberadas.
@@ -44,85 +51,32 @@ Regras:
 
 Duas solicitações simultâneas não podem gerar pares duplicados. A unique constraint no banco é a última proteção; service trata conflito de unicidade.
 
-## 3. Leitura e mensagens não lidas
+## 4. Leitura e mensagens não lidas
 A leitura será individual por participante, inicialmente com lastReadAt em ConversationParticipant.
 
-A home mostra última mensagem, horário e quantidade de mensagens não lidas para o usuário autenticado. Não confundir total de mensagens enviadas com não lidas. O cálculo considera mensagens posteriores ao marcador de leitura que não foram enviadas pelo próprio usuário.
+A home mostra última mensagem, horário e quantidade de mensagens não lidas para o usuário autenticado. O cálculo considera mensagens posteriores ao marcador de leitura que não foram enviadas pelo próprio usuário. Quando lastReadAt for nulo, considerar como não lidas as mensagens recebidas pelo participante.
 
 A ordenação deve ser estável. Se timestamps não forem suficientes, usar cursor composto por createdAt e id.
 
-## 4. Consultas e paginação
+## 5. Consultas, paginação e índices
 Consultas previstas:
 1. Home: conversas do usuário, última mensagem e contagem de não lidas.
 2. Solicitações recebidas e enviadas.
 3. Usuários por nome e username.
-4. Mensagens dentro de uma conversa por texto (dependente da criptografia), remetente e intervalo de datas.
+4. Mensagens dentro de uma conversa por texto, remetente e intervalo de datas.
 5. Pesquisa geral por usuários, conversas, solicitações e mensagens autorizadas.
 
 Preferir paginação por cursor para histórico e listas com novos registros frequentes. Ordenação determinística e índices compatíveis.
 
-Índices iniciais a avaliar:
+Índices definidos inicialmente:
 - User.username e User.email únicos.
 - Conversation.participantPairKey único.
-- ConversationParticipant(conversationId, userId) único e índice por userId.
+- ConversationParticipant(conversationId, userId) único e índice por userId/archivedAt.
 - Message(conversationId, createdAt, id).
 - Message(senderId, createdAt).
-- UserBlock(blockerId, blockedId) único e índice por blockedId/blockerId.
+- UserBlock(blockerId, blockedId) único e índice inverso.
 
-Índices finais devem ser confirmados pelas consultas reais e, quando houver dados, por EXPLAIN.
-
-## 5. Diagrama conceitual
-
-```mermaid
-erDiagram
-    USER ||--o{ CONVERSATION_PARTICIPANT : participa
-    CONVERSATION ||--|{ CONVERSATION_PARTICIPANT : possui
-    CONVERSATION ||--o{ MESSAGE : contem
-    USER ||--o{ MESSAGE : envia
-    USER ||--o{ USER_BLOCK : bloqueia
-    USER ||--o{ USER_BLOCK : e_bloqueado
-
-    USER {
-        uuid id PK
-        string name
-        string username UK
-        string email UK
-        string passwordHash
-        string description
-        string statusMessage
-        datetime lastSeenAt
-    }
-    CONVERSATION {
-        uuid id PK
-        string participantPairKey UK
-        string status
-        uuid requestedById
-        datetime createdAt
-        datetime updatedAt
-    }
-    CONVERSATION_PARTICIPANT {
-        uuid id PK
-        uuid conversationId FK
-        uuid userId FK
-        datetime lastReadAt
-        datetime archivedAt
-    }
-    MESSAGE {
-        uuid id PK
-        uuid conversationId FK
-        uuid senderId FK
-        string ciphertext
-        string iv
-        string authTag
-        datetime createdAt
-    }
-    USER_BLOCK {
-        uuid id PK
-        uuid blockerId FK
-        uuid blockedId FK
-        datetime createdAt
-    }
-```
+Índices finais podem ser ajustados conforme consultas reais e EXPLAIN.
 
 ## 6. Transações
 Usar transações Prisma quando uma operação altera múltiplos registros:
@@ -132,3 +86,12 @@ Usar transações Prisma quando uma operação altera múltiplos registros:
 - atualizar marcador de leitura.
 
 Redis não substitui transações nem constraints do PostgreSQL.
+
+## 7. Regras que permanecem no service
+Algumas regras não são garantidas apenas pelo schema:
+- criar exatamente dois participantes por conversa;
+- impedir auto bloqueio;
+- verificar se o usuário pode enviar/ler mensagens naquela conversa;
+- verificar estado ACTIVE e bloqueios;
+- gerar participantPairKey com os IDs ordenados;
+- validar conteúdo e limites de tamanho.
