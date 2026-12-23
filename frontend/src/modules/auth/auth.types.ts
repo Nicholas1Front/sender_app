@@ -9,8 +9,8 @@ export interface AuthUser {
   username: string;
   email: string;
   avatarUrl: string | null;
-  description: string | null;
-  statusMessage: string | null;
+  description: string;
+  statusMessage: string;
   lastSeenAt: string | null;
   createdAt: string;
   updatedAt: string;
