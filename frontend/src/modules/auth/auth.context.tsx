@@ -11,7 +11,7 @@ import { authService } from "./auth.service";
 import { clearAccessToken, getAccessToken } from "./session";
 import type { AuthUser } from "./auth.types";
 
-const profileQueryKey = ["auth", "profile"];
+export const authProfileQueryKey = ["auth", "profile"] as const;
 
 interface AuthContextValue {
   token: string | null;
@@ -32,7 +32,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const queryClient = useQueryClient();
 
   const profileQuery = useQuery({
-    queryKey: profileQueryKey,
+    queryKey: authProfileQueryKey,
     queryFn: authService.getMyProfile,
     enabled: Boolean(token),
     retry: false,
@@ -42,7 +42,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (profileQuery.error instanceof ApiError && profileQuery.error.status === 401) {
       clearAccessToken();
       setToken(null);
-      queryClient.removeQueries({ queryKey: profileQueryKey });
+      queryClient.removeQueries({ queryKey: authProfileQueryKey });
     }
   }, [profileQuery.error, queryClient]);
 
