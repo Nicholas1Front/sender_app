@@ -1,5 +1,6 @@
 import axios from "axios";
 import { normalizeApiError } from "./api-error";
+import { getAccessToken } from "../modules/auth/session";
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:3000/api",
@@ -8,6 +9,16 @@ export const api = axios.create({
     Accept: "application/json",
     "Content-Type": "application/json",
   },
+});
+
+api.interceptors.request.use((config) => {
+  const token = getAccessToken();
+
+  if (token) {
+    config.headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  return config;
 });
 
 api.interceptors.response.use(
