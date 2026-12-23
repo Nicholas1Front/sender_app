@@ -64,6 +64,5 @@ export const errorHandler: ErrorRequestHandler = (
     status: "error",
     code,
     message,
-    ...(isZodError ? { issues: error.issues } : {}),
   });
 };
