@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import bcrypt from "bcrypt";
 import { cache } from "../../config/cache.js";
 import { AppError } from "../../shared/errors/AppError.js";
@@ -17,7 +17,7 @@ const profileCacheKey = (userId: string) => `users:profile:${userId}`;
 
 const invalidateUserCaches = async (userId: string) => {
   await cache.invalidate(profileCacheKey(userId));
-  await cache.set(USER_FILTERS_VERSION_KEY, Date.now().toString());
+  await cache.set(USER_FILTERS_VERSION_KEY, randomUUID());
 };
 
 const isPrismaError = (error: unknown, code: string) =>
@@ -42,17 +42,15 @@ export const userService = {
     }
 
     const passwordHash = await bcrypt.hash(data.password, 12);
+    let user;
 
     try {
-      const user = await userRepository.create({
+      user = await userRepository.create({
         name: data.name,
         username: data.username,
         email: data.email,
         passwordHash,
       });
-
-      await cache.set(USER_FILTERS_VERSION_KEY, Date.now().toString());
-      return user;
     } catch (error) {
       if (isPrismaError(error, "P2002")) {
         throw new AppError(
@@ -64,6 +62,9 @@ export const userService = {
 
       throw error;
     }
+
+    await cache.set(USER_FILTERS_VERSION_KEY, randomUUID());
+    return user;
   },
 
   async getMyProfile(userId: string) {
@@ -84,10 +85,17 @@ export const userService = {
 
   async findUsersByFilters(userId: string, filters: FindUsersByFiltersDTO) {
     const version =
-      (await cache.get<string>(USER_FILTERS_VERSION_KEY)) ?? "1";
+      (await cache.get<string>(USER_FILTERS_VERSION_KEY)) ?? "initial";
     const search = filters.search || undefined;
     const cacheHash = createHash("sha256")
-      .update(JSON.stringify({ userId, search, page: filters.page, limit: filters.limit }))
+      .update(
+        JSON.stringify({
+          userId,
+          search,
+          page: filters.page,
+          limit: filters.limit,
+        }),
+      )
       .digest("hex");
     const cacheKey = `users:filters:${version}:${cacheHash}`;
 
@@ -115,25 +123,27 @@ export const userService = {
   },
 
   async update(userId: string, data: UpdateUserDTO) {
-    const existingUser = await userRepository.findConflict(
-      data.email,
-      data.username,
-      userId,
-    );
-
-    if (existingUser) {
-      throw new AppError(
-        "Email or username is already in use",
-        409,
-        "USER_ALREADY_EXISTS",
+    if (data.email || data.username) {
+      const existingUser = await userRepository.findConflict(
+        data.email,
+        data.username,
+        userId,
       );
+
+      if (existingUser) {
+        throw new AppError(
+          "Email or username is already in use",
+          409,
+          "USER_ALREADY_EXISTS",
+        );
+      }
     }
 
+    const { password, ...profileData } = data;
     const updateData = {
-      ...data,
-      ...(data.password ? { passwordHash: await bcrypt.hash(data.password, 12) } : {}),
+      ...profileData,
+      ...(password ? { passwordHash: await bcrypt.hash(password, 12) } : {}),
     };
-    delete (updateData as Partial<UpdateUserDTO>).password;
 
     try {
       const user = await userRepository.update(userId, updateData);
