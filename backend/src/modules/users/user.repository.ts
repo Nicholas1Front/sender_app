@@ -67,32 +67,43 @@ export const userRepository = {
       select: profileFields,
     }),
 
-  findManyByFilters: (search: string | undefined, skip: number, take: number) =>
+  findManyByFilters: (
+    userId: string,
+    search: string | undefined,
+    skip: number,
+    take: number,
+  ) =>
     prisma.user.findMany({
-      where: search
-        ? {
-            OR: [
-              { name: { contains: search, mode: "insensitive" } },
-              { username: { contains: search, mode: "insensitive" } },
-            ],
-          }
-        : {},
+      where: {
+        id: { not: userId },
+        ...(search
+          ? {
+              OR: [
+                { name: { contains: search, mode: "insensitive" as const } },
+                { username: { contains: search, mode: "insensitive" as const } },
+              ],
+            }
+          : {}),
+      },
       skip,
       take,
       orderBy: { name: "asc" },
       select: publicUserFields,
     }),
 
-  countByFilters: (search: string | undefined) =>
+  countByFilters: (userId: string, search: string | undefined) =>
     prisma.user.count({
-      where: search
-        ? {
-            OR: [
-              { name: { contains: search, mode: "insensitive" } },
-              { username: { contains: search, mode: "insensitive" } },
-            ],
-          }
-        : {},
+      where: {
+        id: { not: userId },
+        ...(search
+          ? {
+              OR: [
+                { name: { contains: search, mode: "insensitive" as const } },
+                { username: { contains: search, mode: "insensitive" as const } },
+              ],
+            }
+          : {}),
+      },
     }),
 
   update: (
