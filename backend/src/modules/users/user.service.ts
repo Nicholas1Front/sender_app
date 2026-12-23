@@ -42,7 +42,7 @@ export const userService = {
     }
 
     const passwordHash = await bcrypt.hash(data.password, 12);
-    let user;
+    let user: Awaited<ReturnType<typeof userRepository.create>>;
 
     try {
       user = await userRepository.create({
