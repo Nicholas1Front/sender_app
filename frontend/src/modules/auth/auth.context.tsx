@@ -7,11 +7,12 @@ import {
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../../api/api-error";
-import { authService } from "./auth.service";
+import { userQueryKeys } from "../users/user.keys";
+import { userService } from "../users/user.service";
 import { clearAccessToken, getAccessToken } from "./session";
 import type { AuthUser } from "./auth.types";
 
-export const authProfileQueryKey = ["auth", "profile"] as const;
+export const authProfileQueryKey = userQueryKeys.profile();
 
 interface AuthContextValue {
   token: string | null;
@@ -33,7 +34,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const profileQuery = useQuery({
     queryKey: authProfileQueryKey,
-    queryFn: authService.getMyProfile,
+    queryFn: userService.getMyProfile,
     enabled: Boolean(token),
     retry: false,
   });
