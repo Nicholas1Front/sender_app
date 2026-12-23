@@ -1,9 +1,9 @@
 import type { RequestHandler } from "express";
 import jwt, { type JwtPayload } from "jsonwebtoken";
-import { env } from "../../../config/env.js";
-import { AppError } from "../../../shared/errors/AppError.js";
-import { authTokenPayloadSchema, type AuthUser } from "../schemas/auth.schema.js";
-import { authService } from "../services/auth.service.js";
+import { env } from "../../config/env.js";
+import { AppError } from "../../shared/errors/AppError.js";
+import { authTokenPayloadSchema, type AuthUser } from "./auth.schema.js";
+import { authService } from "./auth.service.js";
 
 declare global {
   namespace Express {

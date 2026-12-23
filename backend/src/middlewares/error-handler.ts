@@ -61,7 +61,7 @@ export const errorHandler: ErrorRequestHandler = (
   }
 
   res.status(statusCode).json({
-    status: "error",
+    status: statusCode,
     code,
     message,
   });

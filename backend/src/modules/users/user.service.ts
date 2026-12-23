@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt";
-import { AppError } from "../../../shared/errors/AppError.js";
-import type { RegisterUserDTO } from "../schemas/user.schema.js";
-import { userRepository } from "../repositories/user.repository.js";
+import { AppError } from "../../shared/errors/AppError.js";
+import type { RegisterUserDTO } from "./user.schema.js";
+import { userRepository } from "./user.repository.js";
 
 export const userService = {
   async register(data: RegisterUserDTO) {

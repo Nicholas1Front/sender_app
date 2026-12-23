@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { env } from "../../../config/env.js";
-import { redis } from "../../../config/redis.js";
-import { AppError } from "../../../shared/errors/AppError.js";
-import type { LoginDTO } from "../schemas/auth.schema.js";
-import { authRepository } from "../repositories/auth.repository.js";
+import { env } from "../../config/env.js";
+import { redis } from "../../config/redis.js";
+import { AppError } from "../../shared/errors/AppError.js";
+import type { LoginDTO } from "./auth.schema.js";
+import { authRepository } from "./auth.repository.js";
 
 const getRevokedTokenKey = (token: string) =>
   `auth:revoked:${createHash("sha256").update(token).digest("hex")}`;
