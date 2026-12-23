@@ -1,6 +1,6 @@
 import { api } from "../../api/api";
 import type { ApiResponse } from "../../api/types";
-import type { AuthUser, LoginCredentials, LoginResult } from "./auth.types";
+import type { LoginCredentials, LoginResult } from "./auth.types";
 
 export const authService = {
   async login(credentials: LoginCredentials): Promise<LoginResult> {
@@ -14,13 +14,5 @@ export const authService = {
 
   async logout(): Promise<void> {
     await api.post("/auth/logout");
-  },
-
-  async getMyProfile(): Promise<AuthUser> {
-    const response = await api.get<ApiResponse<AuthUser>>(
-      "/users/get-my-profile",
-    );
-
-    return response.data.data;
   },
 };
