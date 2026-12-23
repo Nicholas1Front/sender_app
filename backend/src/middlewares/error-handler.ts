@@ -1,10 +1,69 @@
 import type { ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
+import { env } from "../config/env.js";
 import { logger } from "../config/logger.js";
 import { AppError } from "../shared/errors/AppError.js";
-export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
-  if (error instanceof ZodError) { res.status(400).json({ status:"error", code:"VALIDATION_ERROR", message:"Request validation failed", issues:error.issues }); return; }
-  if (error instanceof AppError) { res.status(error.statusCode).json({ status:"error", code:error.code, message:error.message }); return; }
-  logger.error({ err:error }, "Unhandled application error");
-  res.status(500).json({ status:"error", code:"INTERNAL_SERVER_ERROR", message:"An unexpected error occurred" });
+
+export const errorHandler: ErrorRequestHandler = (
+  error: unknown,
+  req,
+  res,
+  next,
+) => {
+  if (res.headersSent) {
+    next(error);
+    return;
+  }
+
+  const isAppError = error instanceof AppError;
+  const isZodError = error instanceof ZodError;
+  const isInvalidJson =
+    error instanceof SyntaxError &&
+    "status" in error &&
+    error.status === 400;
+
+  const statusCode = isAppError
+    ? error.statusCode
+    : isZodError || isInvalidJson
+      ? 400
+      : 500;
+
+  const code = isAppError
+    ? error.code
+    : isZodError
+      ? "VALIDATION_ERROR"
+      : isInvalidJson
+        ? "INVALID_JSON"
+        : "INTERNAL_SERVER_ERROR";
+
+  const message = isAppError || isInvalidJson
+    ? error.message
+    : isZodError
+      ? "Request validation failed"
+      : env.NODE_ENV === "production"
+        ? "An unexpected error occurred"
+        : error instanceof Error
+          ? error.message
+          : String(error);
+
+  const logContext = {
+    err: error,
+    statusCode,
+    code,
+    method: req.method,
+    path: req.originalUrl,
+  };
+
+  if (statusCode >= 500) {
+    logger.error(logContext, "Request failed");
+  } else {
+    logger.warn(logContext, "Request rejected");
+  }
+
+  res.status(statusCode).json({
+    status: "error",
+    code,
+    message,
+    ...(isZodError ? { issues: error.issues } : {}),
+  });
 };
