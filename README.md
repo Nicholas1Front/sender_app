@@ -47,7 +47,7 @@ docker compose up --build
 No PowerShell, use `Copy-Item .env.example .env` antes do `npm install`. Consulte [Ambiente de desenvolvimento](docs/DEVELOPMENT-SETUP.md) para validações e comandos úteis.
 
 ## Status
-**Infraestrutura inicial criada:** estrutura modular de backend e frontend, manifests de dependências, Dockerfiles, Compose com PostgreSQL/Redis e servidor HTTP com Socket.IO. Ainda é necessário executar `npm install` em cada aplicação, validar os builds localmente e completar Prisma/migrations e autenticação dos sockets.
+**Base de infraestrutura e tratamento de erros criada:** estrutura modular de backend e frontend, manifests de dependências, Dockerfiles, Compose com PostgreSQL/Redis, servidor HTTP com Socket.IO, `AppError`, middleware central de erros e logs estruturados HTTP. Os builds exibem as etapas de geração/compilação. Ainda é necessário validar os builds localmente, atualizar os lockfiles após mudanças nos manifests e completar modelos/migrations Prisma e autenticação dos sockets.
 
 ## Projeto de estudo relacionado
 Este projeto acompanha o laboratório Messenger no repositório [growth-roadmap](https://github.com/Nicholas1Front/growth-roadmap/blob/main/docs/MESSENGER-LAB.md).
