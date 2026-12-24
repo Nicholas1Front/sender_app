@@ -42,6 +42,7 @@ export function UserSearchPage() {
           <Search size={20} className="shrink-0 text-sender-muted" aria-hidden="true" />
           <input
             type="search"
+            maxLength={80}
             aria-label="Pesquisar pessoas"
             placeholder="Buscar por nome ou @username..."
             value={search}
