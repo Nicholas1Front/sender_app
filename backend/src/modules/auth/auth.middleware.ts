@@ -1,4 +1,4 @@
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler } from "express";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import { env } from "../../config/env.js";
 import { AppError } from "../../shared/errors/AppError.js";
@@ -13,6 +13,32 @@ declare global {
     }
   }
 }
+
+export const getAuthenticatedUserId = (req: Request): string => {
+  const authenticatedUser = authTokenPayloadSchema.safeParse(req.user);
+
+  if (!authenticatedUser.success) {
+    throw new AppError(
+      "Sessão inválida. Faça login novamente.",
+      401,
+      "INVALID_AUTH_CONTEXT",
+    );
+  }
+
+  return authenticatedUser.data.id;
+};
+
+export const getAuthenticatedToken = (req: Request): string => {
+  if (typeof req.authToken !== "string" || !req.authToken.trim()) {
+    throw new AppError(
+      "Sessão inválida. Faça login novamente.",
+      401,
+      "INVALID_AUTH_CONTEXT",
+    );
+  }
+
+  return req.authToken;
+};
 
 export const authMiddleware: RequestHandler = async (req, _res, next) => {
   const authorization = req.headers.authorization;
