@@ -20,70 +20,97 @@ export function AppShell({ children }: AppShellProps) {
     });
   };
 
-  const navItems = [
+  const navigationItems = [
     { to: "/users", label: "Encontrar pessoas", icon: Search },
-    { to: "/profile", label: "Meu perfil", icon: UserRound },
   ];
+
+  const navigationLinkClass = ({ isActive }: { isActive: boolean }) =>
+    `flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors ${
+      isActive
+        ? "bg-sender-accent/15 text-sender-text"
+        : "text-sender-muted hover:bg-sender-elevated hover:text-sender-text"
+    }`;
 
   return (
     <div className="min-h-screen bg-sender-background text-sender-text">
-      <header className="sticky top-0 z-20 border-b border-sender-border/80 bg-sender-background/95 backdrop-blur">
-        <div className="mx-auto flex h-[76px] max-w-6xl items-center justify-between px-4 sm:px-6">
-          <NavLink to="/profile" aria-label="Sender - início" className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sender-accent">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-sender-border bg-sender-surface md:flex">
+        <div className="flex h-20 items-center border-b border-sender-border px-6">
+          <NavLink to="/users" aria-label="Sender - encontrar pessoas" className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sender-accent">
             <BrandMark />
           </NavLink>
-
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Navegação principal">
-            {navItems.map(({ to, label, icon: Icon }) => (
-              <NavLink
-                key={to}
-                to={to}
-                className={({ isActive }) =>
-                  `inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors ${isActive ? "bg-sender-accent/15 text-sender-text" : "text-sender-muted hover:bg-sender-elevated hover:text-sender-text"}`
-                }
-              >
-                <Icon size={17} aria-hidden="true" />
-                {label}
-              </NavLink>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-3">
-            <div className="hidden items-center gap-2.5 sm:flex">
-              <Avatar name={user?.name ?? "Usuário"} imageUrl={user?.avatarUrl} size="sm" />
-              <span className="max-w-32 truncate text-sm font-medium text-sender-text">{user?.name ?? "Minha conta"}</span>
-            </div>
-            <Button
-              variant="ghost"
-              icon={LogOut}
-              aria-label="Sair da conta"
-              onClick={handleLogout}
-              disabled={logout.isPending}
-              className="min-h-10 px-3"
-            >
-              <span className="hidden sm:inline">Sair</span>
-            </Button>
-          </div>
         </div>
-      </header>
 
-      <main className="mx-auto w-full max-w-6xl px-4 pb-24 pt-8 sm:px-6 sm:pt-10 md:pb-12">
-        {children}
-      </main>
+        <nav className="flex-1 space-y-2 px-4 py-7" aria-label="Áreas principais">
+          <p className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-sender-muted">
+            Áreas
+          </p>
+          {navigationItems.map(({ to, label, icon: Icon }) => (
+            <NavLink key={to} to={to} className={navigationLinkClass}>
+              <Icon size={19} aria-hidden="true" />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
 
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 border-t border-sender-border bg-sender-surface/95 p-2 backdrop-blur md:hidden" aria-label="Navegação mobile">
-        {navItems.map(({ to, label, icon: Icon }) => (
+        <div className="border-t border-sender-border p-4">
+          <p className="mb-3 px-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-sender-muted">
+            Sua conta
+          </p>
           <NavLink
-            key={to}
-            to={to}
+            to="/profile"
+            aria-label="Abrir meu perfil"
             className={({ isActive }) =>
-              `flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg text-xs font-medium transition-colors ${isActive ? "text-sender-accent" : "text-sender-muted"}`
+              `flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-sender-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sender-accent ${
+                isActive ? "bg-sender-elevated" : ""
+              }`
             }
           >
-            <Icon size={19} aria-hidden="true" />
-            {label}
+            <Avatar name={user?.name ?? "Usuário"} imageUrl={user?.avatarUrl} size="md" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold text-sender-text">
+                {user?.name ?? "Meu perfil"}
+              </span>
+              <span className="mt-0.5 block text-xs text-sender-muted">Ver e editar perfil</span>
+            </span>
+            <UserRound size={17} className="shrink-0 text-sender-muted" aria-hidden="true" />
           </NavLink>
-        ))}
+
+          <Button
+            variant="ghost"
+            icon={LogOut}
+            onClick={handleLogout}
+            disabled={logout.isPending}
+            className="mt-3 w-full justify-start px-3"
+          >
+            {logout.isPending ? "Saindo..." : "Sair da conta"}
+          </Button>
+        </div>
+      </aside>
+
+      <div className="min-h-screen md:pl-64">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-sender-border bg-sender-background/95 px-4 backdrop-blur md:hidden">
+          <NavLink to="/users" aria-label="Sender - encontrar pessoas" className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sender-accent">
+            <BrandMark compact />
+          </NavLink>
+          <NavLink to="/profile" aria-label="Abrir meu perfil" className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sender-accent">
+            <Avatar name={user?.name ?? "Usuário"} imageUrl={user?.avatarUrl} size="sm" />
+          </NavLink>
+        </header>
+
+        <main className="mx-auto w-full max-w-6xl px-4 pb-24 pt-7 sm:px-6 sm:pt-9 md:px-8 md:pb-12">
+          {children}
+        </main>
+      </div>
+
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 border-t border-sender-border bg-sender-surface/95 p-2 backdrop-blur md:hidden" aria-label="Navegação mobile">
+        <NavLink to="/users" className={navigationLinkClass}>
+          <Search size={19} aria-hidden="true" />
+          Encontrar pessoas
+        </NavLink>
+        <NavLink to="/profile" className={navigationLinkClass}>
+          <UserRound size={19} aria-hidden="true" />
+          Meu perfil
+        </NavLink>
       </nav>
     </div>
   );
