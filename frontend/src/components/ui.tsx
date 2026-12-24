@@ -1,4 +1,5 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 type ButtonVariant = "primary" | "secondary" | "ghost";
@@ -108,5 +109,70 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
         </div>
       )}
     </div>
+  );
+}
+
+interface ModalProps {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  description?: string;
+  children: ReactNode;
+}
+
+export function Modal({ open, onClose, title, description, children }: ModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+
+    if (!dialog) return;
+
+    if (open && !dialog.open) {
+      dialog.showModal();
+    } else if (!open && dialog.open) {
+      dialog.close();
+    }
+  }, [open]);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
+      onClose={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-sender-border bg-sender-surface p-0 text-sender-text shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+    >
+      <div className="p-6 sm:p-7">
+        <div className="flex items-start justify-between gap-4">
+          <h2 id={titleId} className="text-xl font-semibold tracking-tight">
+            {title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar janela"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-sender-muted transition-colors hover:bg-sender-elevated hover:text-sender-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sender-accent"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+        {description && (
+          <p id={descriptionId} className="mt-3 text-sm leading-6 text-sender-muted">
+            {description}
+          </p>
+        )}
+        <div className="mt-6">{children}</div>
+      </div>
+    </dialog>
   );
 }
