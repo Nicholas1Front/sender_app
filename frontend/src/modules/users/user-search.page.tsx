@@ -88,7 +88,7 @@ export function UserSearchPage() {
                     <p className="mt-0.5 truncate text-xs text-sender-accent">@{user.username}</p>
                     <p className="mt-1 line-clamp-2 text-xs leading-5 text-sender-muted">{user.description || user.statusMessage || "Ainda não adicionou uma descrição."}</p>
                   </div>
-                  <Button variant="ghost" icon={ArrowRight} onClick={() => openProfile(user)} className="min-h-10 shrink-0 px-2 sm:px-3">
+                  <Button variant="ghost" icon={ArrowRight} aria-label={`Ver perfil de ${user.name}`} onClick={() => openProfile(user)} className="min-h-10 shrink-0 px-2 sm:px-3">
                     <span className="hidden sm:inline">Ver perfil</span>
                   </Button>
                 </li>
