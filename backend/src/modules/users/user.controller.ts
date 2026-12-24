@@ -1,6 +1,10 @@
 import type { RequestHandler } from "express";
 import { authService } from "../auth/auth.service.js";
 import {
+  getAuthenticatedToken,
+  getAuthenticatedUserId,
+} from "../auth/auth.middleware.js";
+import {
   findUsersByFiltersSchema,
   registerUserSchema,
   updateUserSchema,
@@ -19,7 +23,8 @@ export const registerUser: RequestHandler = async (req, res) => {
 };
 
 export const getMyProfile: RequestHandler = async (req, res) => {
-  const user = await userService.getMyProfile(req.user!.id);
+  const userId = getAuthenticatedUserId(req);
+  const user = await userService.getMyProfile(userId);
 
   res.status(200).json({
     status: 200,
@@ -29,8 +34,9 @@ export const getMyProfile: RequestHandler = async (req, res) => {
 };
 
 export const findUsersByFilters: RequestHandler = async (req, res) => {
+  const userId = getAuthenticatedUserId(req);
   const filters = findUsersByFiltersSchema.parse(req.query);
-  const result = await userService.findUsersByFilters(req.user!.id, filters);
+  const result = await userService.findUsersByFilters(userId, filters);
 
   res.status(200).json({
     status: 200,
@@ -40,8 +46,9 @@ export const findUsersByFilters: RequestHandler = async (req, res) => {
 };
 
 export const updateUser: RequestHandler = async (req, res) => {
+  const userId = getAuthenticatedUserId(req);
   const input = updateUserSchema.parse(req.body);
-  const user = await userService.update(req.user!.id, input);
+  const user = await userService.update(userId, input);
 
   res.status(200).json({
     status: 200,
@@ -51,8 +58,10 @@ export const updateUser: RequestHandler = async (req, res) => {
 };
 
 export const deleteUser: RequestHandler = async (req, res) => {
-  const result = await userService.delete(req.user!.id);
-  await authService.logout(req.authToken!);
+  const userId = getAuthenticatedUserId(req);
+  const token = getAuthenticatedToken(req);
+  const result = await userService.delete(userId);
+  await authService.logout(token);
 
   res.status(200).json({
     status: 200,
