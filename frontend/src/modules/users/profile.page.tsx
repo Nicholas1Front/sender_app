@@ -150,7 +150,7 @@ export function ProfilePage() {
         <section className="mt-8 rounded-2xl border border-red-500/20 bg-sender-surface p-6 sm:p-7">
           <h2 className="text-base font-semibold text-sender-text">Zona de perigo</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-sender-muted">
-            Excluir sua conta é uma ação permanente. Você perderá o acesso ao Sender e não poderá desfazer essa operação.
+            Excluir sua conta é uma ação permanente. Você perderá o acesso ao Sender e não poderá desfazer essa operação. Contas com conversas ou mensagens vinculadas podem ter a exclusão bloqueada para preservar os dados relacionados.
           </p>
           <Button
             type="button"
