@@ -1,10 +1,65 @@
+@import "@fontsource-variable/inter";
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+  --color-sender-background: #111116;
+  --color-sender-surface: #1b1b23;
+  --color-sender-elevated: #24242e;
+  --color-sender-accent: #8b75d7;
+  --color-sender-accent-hover: #7962c5;
+  --color-sender-text: #f1f0f5;
+  --color-sender-muted: #a5a2b2;
+  --color-sender-border: #30303b;
+}
+
 :root {
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-  color: #0f172a;
-  background: #f8fafc;
+  font-family: var(--font-sans);
+  color: var(--color-sender-text);
+  background: var(--color-sender-background);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color-scheme: dark;
 }
-body { margin:0; min-width:320px; min-height:100vh; }
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--color-sender-background);
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  color: #ffffff;
+  background: rgb(139 117 215 / 35%);
+}
+
+:focus-visible {
+  outline-color: var(--color-sender-accent);
+}
+
+#root {
+  min-height: 100vh;
+}
