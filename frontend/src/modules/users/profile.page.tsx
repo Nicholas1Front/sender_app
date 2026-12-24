@@ -1,15 +1,24 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { AtSign, Check, Mail, Pencil, UserRound, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { AtSign, Check, Mail, Pencil, Trash2, UserRound, X } from "lucide-react";
 import { ApiError } from "../../api/api-error";
 import { AppShell } from "../../components/app-shell";
-import { Avatar, Button, TextField } from "../../components/ui";
-import { useMyProfile, useUpdateMyProfile } from "./user.hooks";
+import { Avatar, Button, Modal, TextField } from "../../components/ui";
+import {
+  useDeleteMyAccount,
+  useMyProfile,
+  useUpdateMyProfile,
+} from "./user.hooks";
 import type { UpdateUserInput } from "./user.types";
 
 export function ProfilePage() {
   const profile = useMyProfile();
   const updateProfile = useUpdateMyProfile();
+  const deleteAccount = useDeleteMyAccount();
+  const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [confirmationText, setConfirmationText] = useState("");
   const [form, setForm] = useState<UpdateUserInput>({});
 
   useEffect(() => {
@@ -45,6 +54,19 @@ export function ProfilePage() {
   const setField = (field: keyof UpdateUserInput, value: string) =>
     setForm((current) => ({ ...current, [field]: value }));
 
+  const closeDeleteModal = () => {
+    if (deleteAccount.isPending) return;
+    setIsDeleteModalOpen(false);
+    setConfirmationText("");
+    deleteAccount.reset();
+  };
+
+  const handleDeleteAccount = () => {
+    deleteAccount.mutate(undefined, {
+      onSuccess: () => navigate("/login", { replace: true }),
+    });
+  };
+
   if (profile.isLoading) {
     return <AppShell><div className="py-24 text-center text-sm text-sender-muted">Carregando seu perfil...</div></AppShell>;
   }
@@ -55,6 +77,13 @@ export function ProfilePage() {
   }
 
   const user = profile.data;
+  const deleteErrorMessage =
+    deleteAccount.error instanceof ApiError &&
+    deleteAccount.error.code === "USER_HAS_RELATED_RECORDS"
+      ? "Não foi possível excluir sua conta porque existem registros vinculados a ela."
+      : deleteAccount.error instanceof ApiError
+        ? deleteAccount.error.message
+        : "Não foi possível excluir sua conta. Tente novamente.";
 
   return (
     <AppShell>
@@ -117,7 +146,63 @@ export function ProfilePage() {
             )}
           </form>
         </section>
+
+        <section className="mt-8 rounded-2xl border border-red-500/20 bg-sender-surface p-6 sm:p-7">
+          <h2 className="text-base font-semibold text-sender-text">Zona de perigo</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-sender-muted">
+            Excluir sua conta é uma ação permanente. Você perderá o acesso ao Sender e não poderá desfazer essa operação.
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            icon={Trash2}
+            onClick={() => setIsDeleteModalOpen(true)}
+            className="mt-5 border-red-500/40 text-red-300 hover:border-red-500/70 hover:bg-red-500/10 hover:text-red-200"
+          >
+            Excluir minha conta
+          </Button>
+        </section>
       </div>
+
+      <Modal
+        open={isDeleteModalOpen}
+        onClose={closeDeleteModal}
+        title="Excluir sua conta?"
+        description="Essa ação não pode ser desfeita. Para confirmar que você realmente deseja excluir sua conta, digite EXCLUIR no campo abaixo."
+      >
+        <div className="space-y-5">
+          <TextField
+            label="Confirmação"
+            name="delete-account-confirmation"
+            value={confirmationText}
+            onChange={(event) => setConfirmationText(event.target.value)}
+            placeholder="Digite EXCLUIR"
+            autoComplete="off"
+            autoFocus
+          />
+
+          {deleteAccount.error && (
+            <p role="alert" className="rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+              {deleteErrorMessage}
+            </p>
+          )}
+
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <Button type="button" variant="secondary" onClick={closeDeleteModal} disabled={deleteAccount.isPending}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              icon={Trash2}
+              onClick={handleDeleteAccount}
+              disabled={deleteAccount.isPending || confirmationText !== "EXCLUIR"}
+              className="bg-red-600 text-white shadow-sm hover:bg-red-500"
+            >
+              {deleteAccount.isPending ? "Excluindo conta..." : "Confirmar exclusão"}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </AppShell>
   );
 }
