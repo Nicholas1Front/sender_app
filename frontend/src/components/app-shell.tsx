@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { LogOut, Search, UserRound } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useLogout } from "../modules/auth/auth.hooks";
@@ -5,7 +6,7 @@ import { useAuth } from "../modules/auth/auth.context";
 import { Avatar, BrandMark, Button } from "./ui";
 
 interface AppShellProps {
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 export function AppShell({ children }: AppShellProps) {
