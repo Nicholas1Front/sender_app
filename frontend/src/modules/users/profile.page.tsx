@@ -62,7 +62,7 @@ export function ProfilePage() {
         <div className="mb-8">
           <p className="text-sm font-medium text-sender-accent">Sua conta</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">Meu perfil</h1>
-          <p className="mt-2 text-sm text-sender-muted">Gerencie as informações que outras pessoas podem ver.</p>
+          <p className="mt-2 text-sm text-sender-muted">Atualize seus dados e as informações exibidas no seu perfil.</p>
         </div>
 
         <section className="overflow-hidden rounded-3xl border border-sender-border bg-sender-surface">
