@@ -56,6 +56,7 @@ export function AppShell({ children }: AppShellProps) {
             <Button
               variant="ghost"
               icon={LogOut}
+              aria-label="Sair da conta"
               onClick={handleLogout}
               disabled={logout.isPending}
               className="min-h-10 px-3"
