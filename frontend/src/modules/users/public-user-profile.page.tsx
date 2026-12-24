@@ -20,7 +20,7 @@ export function PublicUserProfilePage() {
           <ArrowLeft size={17} /> Voltar para pesquisa
         </Link>
         <section className="mt-6 overflow-hidden rounded-3xl border border-sender-border bg-sender-surface">
-          <div className="h-28 bg-gradient-to-r from-sender-accent/25 via-sender-elevated to-sender-elevated sm:h-36" />
+          <div className="h-28 bg-sender-elevated sm:h-36" />
           <div className="px-6 pb-8 sm:px-8">
             <div className="-mt-12 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-end">
               <div className="rounded-full border-4 border-sender-surface">
