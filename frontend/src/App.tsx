@@ -1,12 +1,29 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { ProtectedRoute, PublicRoute } from "./modules/auth/auth.routes";
+import { LoginPage } from "./modules/auth/login.page";
+import { RegisterPage } from "./modules/auth/register.page";
+import { ProfilePage } from "./modules/users/profile.page";
+import { PublicUserProfilePage } from "./modules/users/public-user-profile.page";
+import { UserSearchPage } from "./modules/users/user-search.page";
+
 function App() {
   return (
-    <main className="min-h-screen bg-slate-50 p-8 text-slate-900">
-      <section className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <p className="text-sm font-medium text-slate-500">Sender App</p>
-        <h1 className="mt-2 text-3xl font-semibold">Infraestrutura inicial</h1>
-        <p className="mt-3 text-slate-600">React + TypeScript + Vite. Próxima etapa: integrar a API e construir os módulos.</p>
-      </section>
-    </main>
+    <Routes>
+      <Route element={<PublicRoute />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+      </Route>
+
+      <Route element={<ProtectedRoute />}>
+        <Route path="/" element={<Navigate to="/profile" replace />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/users" element={<UserSearchPage />} />
+        <Route path="/users/:userId" element={<PublicUserProfilePage />} />
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
+
 export default App;
